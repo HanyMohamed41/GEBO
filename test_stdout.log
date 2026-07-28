@@ -1,0 +1,1 @@
+{"timestamp": "2026-07-28T08:11:28.729111", "level": "INFO", "message": "No pre-trained prediction engine found. Using heuristic fallback.", "module": "server", "function": "<module>", "line": 83}

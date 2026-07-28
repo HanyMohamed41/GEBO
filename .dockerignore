@@ -1,0 +1,13 @@
+__pycache__
+*.pyc
+.pytest_cache
+.git
+logs/*.log
+reports/
+node_modules
+.venv
+env/
+*.egg-info
+.DS_Store
+.vscode
+.idea

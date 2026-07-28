@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>جِبو - أدوات النص الذكي: كشف الانتحال والذكاء الاصطناعي</title>
+  <meta name="description" content="جِبو: كشف انتهاك أكاديمي، التحقق من نسب الذكاء الاصطناعي، مطابقة المصادر، واستخراج الاستشهادات من ملفات Word وPDF والنصوص العربية.">
+
+  <!-- Google Fonts - Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- External Parsers for Docx & PDF (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- PDF Report Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Navbar -->
+    <nav class="navbar">
+      <div class="brand-group">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <h1 class="brand-title">جِبو - أدوات النص الذكي</h1>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button id="btnViewMode" class="btn-icon-toggle" aria-label="تبديل العرض">🖥️ ملائم للشاشة</button>
+        <button id="btnThemeToggle" class="btn-icon-toggle" aria-label="تبديل السمة">🌙 الوضع الداكن</button>
+        <button id="btnPrintReport" class="btn-icon-toggle" aria-label="تصدير التقرير">📄 تصدير التقرير</button>
+      </div>
+    </nav>
+
+    <!-- Verdict Banner -->
+    <div id="verdictBanner" class="verdict-banner verdict-badge-idle">
+      <div class="verdict-left">
+        <div id="verdictIcon" class="verdict-icon-box">🔍</div>
+        <div>
+          <h2 id="verdictTitle" class="verdict-title">جاهز لفحص المستند</h2>
+          <p id="verdictSubtitle" class="verdict-subtitle">ارفع ملف Word (.docx) أو PDF (.pdf) أو نصاً، أو الصق بحثك الأكاديمي أدناه لتحليل الأصالة والانتحال واحتمالات الذكاء الاصطناعي.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid Layout -->
+    <div class="main-grid">
+
+      <!-- Left Column: Input & Editor -->
+      <section class="card-column">
+        <div class="card editor-card" style="position: relative;">
+
+          <div class="card-header">
+            <h2 class="card-title">📝 الإدخال ورفع الملفات</h2>
+          </div>
+
+          <!-- Drag and Dropzone -->
+          <div id="dropzone" class="dropzone">
+            <div class="dropzone-icon">📁</div>
+            <p class="dropzone-text"><strong>انقر للرفع</strong> أو اسحب وأفلت ملف Word (.docx) أو PDF (.pdf) أو نصاً (.txt)</p>
+            <input type="file" id="fileInput" class="file-input" accept=".docx,.pdf,.txt,.md">
+          </div>
+
+          <!-- Quick Sample Selector -->
+          <div class="card-header" style="margin-bottom: 8px;">
+            <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">⚡ أو حمّل نصاً تجريبياً:</span>
+          </div>
+          <div id="sampleBar" class="sample-bar">
+            <!-- Rendered by app.js -->
+          </div>
+
+          <!-- Text Editor Area -->
+          <div class="editor-wrapper">
+            <textarea id="editorTextarea" class="editor-textarea" dir="rtl" placeholder="الصق النص الأكاديمي أو مراجعة الأدبيات أو مقال البحث هنا..."></textarea>
+          </div>
+
+          <!-- URL Comparison Input -->
+          <div style="padding: 8px 16px; background: var(--bg-subtle); border-top: 1px solid var(--border-color); display: flex; gap: 8px; align-items: center;">
+            <span style="font-size: 13px; color: var(--text-muted); white-space: nowrap;">🔗 رابط المقارنة:</span>
+            <input type="url" id="urlCompareInput" class="url-input" dir="ltr" placeholder="الصق رابط صفحة الويب للمقارنة معها (اختياري)" style="flex: 1; padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); font-size: 13px;">
+            <button id="btnCompareUrl" class="btn-primary" style="padding: 6px 14px; font-size: 13px;">🔍 مقارنة</button>
+          </div>
+
+          <!-- Exclusion Toggles -->
+          <div class="exclusion-bar">
+            <span class="exclusion-label">🛡️ استثناءات ذكية:</span>
+            <label class="exclusion-toggle" title="استثناء الآيات القرآنية">
+              <input type="checkbox" id="excQuran" checked>
+              <span>القرآن</span>
+            </label>
+            <label class="exclusion-toggle" title="استثناء الأحاديث النبوية">
+              <input type="checkbox" id="excHadith" checked>
+              <span>الحديث</span>
+            </label>
+            <label class="exclusion-toggle" title="استثناء الأبيات الشعرية">
+              <input type="checkbox" id="excPoetry" checked>
+              <span>الشعر</span>
+            </label>
+            <label class="exclusion-toggle" title="استثناء قائمة المراجع">
+              <input type="checkbox" id="excRefs" checked>
+              <span>المراجع</span>
+            </label>
+            <label class="exclusion-toggle" title="تجاهل التطابقات الأقل من 5 كلمات">
+              <input type="checkbox" id="excShort" checked>
+              <span>≥5 كلمات</span>
+            </label>
+          </div>
+
+          <div class="editor-footer">
+            <div class="word-count-group">
+              <span>الكلمات: <strong id="cntWords">0</strong></span>
+              <span>الأحرف: <strong id="cntChars">0</strong></span>
+              <span>الجمل: <strong id="cntSentences">0</strong></span>
+              <span>وقت القراءة: <strong id="cntReadingTime">0 دقيقة</strong></span>
+            </div>
+
+            <button id="btnAnalyze" class="btn-primary">
+              <span>⚡ تشغيل التحليل العميق</span>
+            </button>
+            <button id="btnBookAnalysis" class="btn-book" title="تحليل طويل (كتاب/رسالة)">
+              <span>📚 تحليل ككتاب</span>
+            </button>
+          </div>
+
+          <!-- Spinner Overlay -->
+          <div id="spinnerOverlay" class="spinner-overlay">
+            <div class="spin-ring"></div>
+            <p id="spinnerMsg" style="color: #fff; font-weight: 600;">جارٍ تحليل المستند...</p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Right Column: Results & Interactive Reports -->
+      <section class="card-column">
+
+        <!-- Gauges Row -->
+        <div class="gauges-grid">
+          <div class="gauge-card">
+            <div id="gaugePlagiarism" class="gauge-circle" style="--percentage: 0;">
+              <span id="valPlagiarism" class="gauge-val">0%</span>
+            </div>
+            <div class="gauge-label">التشابه / الانتحال</div>
+            <div class="gauge-desc">المقتطفات المطابقة للمصادر</div>
+          </div>
+
+          <div class="gauge-card">
+            <div id="gaugeAi" class="gauge-circle" style="--percentage: 0; --gauge-color: #ef4444;">
+              <span id="valAi" class="gauge-val">0%</span>
+            </div>
+            <div class="gauge-label">احتمالية الذكاء الاصطناعي</div>
+            <div class="gauge-desc">التشتت وال Entropy اللفظي</div>
+          </div>
+        </div>
+
+        <!-- Analysis History -->
+        <div id="historyContainer" style="display:none;margin-bottom:16px;padding:12px 16px;background:var(--bg-subtle);border-radius:var(--radius-md);border:1px solid var(--border-color);">
+        </div>
+
+        <!-- Interactive Results View Card -->
+        <div class="card">
+
+          <!-- Verdict Details (quality, risk, recommendations) -->
+          <div id="verdictDetails" class="verdict-details" style="display:none;margin-bottom:12px;padding:12px 16px;background:var(--bg-subtle);border-radius:var(--radius-md);border:1px solid var(--border-color);flex-wrap:wrap;gap:8px;">
+          </div>
+
+        <!-- Evidence & Reasons -->
+          <div id="evidenceContainer" class="evidence-container" style="display:none;margin-bottom:16px;padding:12px 16px;background:var(--bg-subtle);border-radius:var(--radius-md);border:1px solid var(--border-color);">
+            <h4 style="font-size:13px;margin-bottom:8px;color:var(--text-secondary);">🔍 أدلة التحليل</h4>
+          </div>
+
+        <!-- Tabs Header -->
+          <div class="tabs-header">
+            <button id="tabBtnReader" class="tab-btn active">📖 القارئ المُميَّز</button>
+            <button id="tabBtnSources" class="tab-btn">🔗 المصادر والاستشهادات</button>
+            <button id="tabBtnMetrics" class="tab-btn">📊 مقاييس الكتابة</button>
+            <button id="tabBtnBook" class="tab-btn" style="display:none;">📚 تحليل الكتاب</button>
+          </div>
+
+          <!-- Tab 1: Highlighted Reader -->
+          <div id="tabReader" class="tab-content active">
+            <div style="margin-bottom: 12px; font-size: 13px; color: var(--text-muted);">
+              المفتاح:
+              <span style="color: var(--color-quoted); font-weight: 600; margin-right: 12px;">&#9632; مصدر مطابق</span>
+              <span style="color: #c084fc; font-weight: 600;">&#9632; مشتبه بالذكاء الاصطناعي</span>
+            </div>
+            <div id="readerContainer" class="reader-box" dir="rtl">
+              <p style="color: var(--text-dim); text-align: center; padding-top: 60px;">سيظهر مستندك المُحلَّل هنا مع تمييزات تفاعلية بالألوان.</p>
+            </div>
+          </div>
+
+          <!-- Tab 2: Sources & Quotes -->
+          <div id="tabSources" class="tab-content">
+            <div id="sourcesContainer">
+              <p style="color: var(--text-dim); text-align: center; padding-top: 60px;">شغّل التحليل لعرض المصادر المطابقة واستخراج الاستشهادات.</p>
+            </div>
+          </div>
+
+          <!-- Tab 3: Writing Metrics -->
+          <div id="tabMetrics" class="tab-content">
+            <div id="metricsContainer">
+              <p style="color: var(--text-dim); text-align: center; padding-top: 60px;">ستظهر الإحصاءات الأسلوبية ودرجة السهولة هنا.</p>
+            </div>
+          </div>
+
+          <!-- Tab 4: Book Analysis -->
+          <div id="tabBook" class="tab-content">
+            <div id="bookContainer">
+              <p style="color: var(--text-dim); text-align: center; padding-top: 60px;">سيظهر تحليل الكتاب هنا مع تفصيل الفصول والمجلدات والمراجع.</p>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="footer-content">
+      <span class="footer-shield">🛡️</span>
+      <span>جميع الحقوق محفوظة © 2026 — <strong>د. هاني محمد</strong> — خبير الأمن السيبراني الأول — هذا النظام <strong>مُحصَّن</strong> بتقنيات الذكاء الاصطناعي والأمن السيبراني المتقدمة</span>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="modules/config.js"></script>
+  <script src="modules/reports.js"></script>
+  <script src="modules/arabic-nlp.js"></script>
+  <script src="detector.js"></script>
+  <script src="fileParser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

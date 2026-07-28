@@ -1,0 +1,23 @@
+version: "3.9"
+
+services:
+  gebo:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - gebo_data:/app/backend/data
+      - gebo_logs:/app/logs
+    environment:
+      - PYTHONPATH=/app/backend
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/stats')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  gebo_data:
+  gebo_logs:
