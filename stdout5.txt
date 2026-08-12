@@ -1,0 +1,10 @@
+{"timestamp": "2026-07-29T08:06:47.126644", "level": "INFO", "message": "No pre-trained prediction engine found. Using heuristic fallback.", "module": "services", "function": "initialize", "line": 51}
+{"timestamp": "2026-07-29T08:06:47.157723", "level": "INFO", "message": "All services initialized", "module": "services", "function": "initialize", "line": 63}
+{"timestamp": "2026-07-29T08:06:47.290520", "level": "INFO", "message": "Starting GEBO Backend v3.0.0...", "module": "server", "function": "startup", "line": 168}
+Inverted index already loaded (1737 entries for 158 snippets)
+{"timestamp": "2026-07-29T08:06:47.312032", "level": "INFO", "message": "Database and Scholar APIs initialized", "module": "services", "function": "startup", "line": 69}
+[TfidfMatcher] Building index for 158 snippets...
+[TfidfMatcher] Vocabulary size: 381
+[TfidfMatcher] SVD reduced to 158 dims, explained variance: 100.0%
+[TfidfMatcher] Index built in 0.1s
+{"timestamp": "2026-07-29T08:06:47.400760", "level": "INFO", "message": "TF-IDF index built: True", "module": "services", "function": "startup", "line": 73}

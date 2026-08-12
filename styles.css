@@ -78,6 +78,38 @@ h1, h2, h3, h4, .brand-title {
   margin: 0 auto;
   padding: 24px 20px 30px 20px;
   min-height: 100vh;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+/* URL Compare Bar */
+.url-compare-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 16px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+.url-compare-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.url-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 13px;
 }
 
 /* Footer */
@@ -113,6 +145,15 @@ html {
 body {
   overflow-x: hidden;
   height: 100%;
+}
+
+/* Prevent any element from causing horizontal scroll */
+* {
+  max-width: 100%;
+}
+
+.app-container {
+  overflow-x: hidden;
 }
 
 /* Navbar */
@@ -1002,6 +1043,7 @@ body.compact-view .sample-chip {
 @media (max-width: 1023px) {
   .app-container {
     padding: 16px 14px 40px 14px;
+    overflow-x: hidden;
   }
   .navbar {
     padding: 12px 16px;
@@ -1011,6 +1053,7 @@ body.compact-view .sample-chip {
   }
   .nav-actions {
     gap: 8px;
+    flex-wrap: wrap;
   }
   .btn-icon-toggle {
     padding: 8px 12px;
@@ -1037,6 +1080,9 @@ body.compact-view .sample-chip {
   .card {
     padding: 18px;
     margin-bottom: 16px;
+  }
+  .url-compare-bar {
+    flex-wrap: wrap;
   }
   .editor-textarea {
     min-height: 200px;
@@ -1076,17 +1122,21 @@ body.compact-view .sample-chip {
 @media (max-width: 767px) {
   .app-container {
     padding: 10px 10px 30px 10px;
+    overflow-x: hidden;
   }
   .navbar {
     padding: 10px 12px;
     margin-bottom: 12px;
     border-radius: var(--radius-md);
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .brand-title {
     font-size: 15px;
   }
   .nav-actions {
     gap: 6px;
+    flex-wrap: wrap;
   }
   .btn-icon-toggle {
     padding: 6px 10px;
@@ -1123,6 +1173,7 @@ body.compact-view .sample-chip {
     padding: 14px;
     margin-bottom: 10px;
     border-radius: var(--radius-md);
+    overflow: hidden;
   }
   .card-title {
     font-size: 15px;
@@ -1143,6 +1194,35 @@ body.compact-view .sample-chip {
   }
   .sample-chip {
     padding: 5px 10px;
+    font-size: 11px;
+  }
+  .url-compare-bar {
+    padding: 8px 10px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .url-compare-label {
+    font-size: 12px;
+  }
+  .url-input {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .btn-sm {
+    justify-content: center;
+    padding: 8px;
+    font-size: 13px;
+  }
+  .exclusion-bar {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .exclusion-label {
+    font-size: 11px;
+    width: 100%;
+  }
+  .exclusion-toggle {
+    padding: 2px 8px;
     font-size: 11px;
   }
   .editor-textarea {
@@ -1217,16 +1297,27 @@ body.compact-view .sample-chip {
     font-size: 13px;
     padding: 8px 10px;
   }
+  .app-footer {
+    padding: 12px 10px;
+    font-size: 11px;
+  }
+  .app-footer .footer-content {
+    flex-direction: column;
+    gap: 4px;
+  }
 }
 
 /* Small mobile (max-width: 480px) */
 @media (max-width: 480px) {
   .app-container {
     padding: 6px 6px 20px 6px;
+    overflow-x: hidden;
   }
   .navbar {
     padding: 8px 10px;
     margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .brand-icon {
     width: 30px;
@@ -1235,6 +1326,10 @@ body.compact-view .sample-chip {
   }
   .brand-title {
     font-size: 13px;
+  }
+  .nav-actions {
+    gap: 4px;
+    flex-wrap: wrap;
   }
   .btn-icon-toggle {
     padding: 5px 8px;
@@ -1245,11 +1340,23 @@ body.compact-view .sample-chip {
   }
   .card {
     padding: 10px;
+    overflow: hidden;
   }
   .editor-textarea {
     min-height: 120px;
     font-size: 13px;
     padding: 10px;
+  }
+  .url-compare-bar {
+    padding: 6px 8px;
+  }
+  .btn-primary {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+  .btn-book {
+    padding: 6px 12px;
+    font-size: 12px;
   }
   .gauges-grid {
     grid-template-columns: 1fr 1fr;
@@ -1282,6 +1389,14 @@ body.compact-view .sample-chip {
   .reader-box {
     max-height: 250px;
     font-size: 13px;
+  }
+  .app-footer {
+    padding: 10px 8px;
+    font-size: 10px;
+  }
+  .app-footer .footer-content {
+    flex-direction: column;
+    gap: 4px;
   }
 }
 
@@ -1513,3 +1628,5 @@ mark.overlap-word {
     flex-direction: column;
   }
 }
+
+

@@ -1,0 +1,5 @@
+{"timestamp": "2026-07-29T08:03:17.606781", "level": "INFO", "message": "No pre-trained prediction engine found. Using heuristic fallback.", "module": "server", "function": "<module>", "line": 82}
+{"timestamp": "2026-07-29T08:03:17.754923", "level": "INFO", "message": "Starting GEBO Backend v3.0.0...", "module": "server", "function": "startup", "line": 171}
+{"timestamp": "2026-07-29T08:03:17.765892", "level": "WARNING", "message": "TF-IDF index build failed: 'NoneType' object has no attribute 'cursor'", "module": "server", "function": "startup", "line": 178}
+Inverted index already loaded (1737 entries for 158 snippets)
+{"timestamp": "2026-07-29T08:03:17.792377", "level": "INFO", "message": "Database and Scholar APIs initialized", "module": "server", "function": "startup", "line": 183}

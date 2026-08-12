@@ -3,6 +3,10 @@ SearXNG-compatible search proxy for GEBO Smart Text Suite.
 Aggregates results from multiple search engines.
 Run: python searxng_proxy.py
 API: GET http://localhost:8080/search?q=QUERY&format=json
+
+Security (v3.1): SSL verification is enabled by default.
+Set SSL_VERIFY_OVERRIDE=false only for corporate proxy environments with
+self-signed certificates. Never disable in production.
 """
 
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -20,6 +24,10 @@ from bs4 import BeautifulSoup
 
 PORT = 8080
 TIMEOUT = 10
+
+# SSL verification: enabled by default — disable only via explicit env override
+SSL_VERIFY = os.environ.get("SSL_VERIFY_OVERRIDE", "true").lower() not in ("false", "0", "no")
+
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -31,12 +39,13 @@ HEADERS = {
 BRAVE_API_KEY = os.environ.get('BRAVE_API_KEY', '')
 
 
+
 def search_brave(query):
     results = []
     # Try structured API first if key is available
     if BRAVE_API_KEY:
         try:
-            with httpx.Client(timeout=TIMEOUT, follow_redirects=True, verify=False) as client:
+            with httpx.Client(timeout=TIMEOUT, follow_redirects=True, verify=SSL_VERIFY) as client:
                 r = client.get(
                     'https://api.search.brave.com/res/v1/web/search',
                     params={'q': query, 'count': 10, 'search_lang': 'ar'},
@@ -66,7 +75,7 @@ def search_brave(query):
 
     # Fallback: HTML scraping
     try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=False) as client:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=SSL_VERIFY) as client:
             r = client.get('https://search.brave.com/search', params={'q': query})
             if r.status_code == 429:
                 time.sleep(3)
@@ -95,7 +104,7 @@ def search_brave(query):
 def search_google(query):
     results = []
     try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=False) as client:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=SSL_VERIFY) as client:
             r = client.get('https://www.google.com/search', params={'q': query, 'hl': 'ar', 'num': 10})
             if r.status_code == 200:
                 soup = BeautifulSoup(r.text, 'html.parser')
@@ -133,7 +142,7 @@ def search_google(query):
 def search_bing(query):
     results = []
     try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=False) as client:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=SSL_VERIFY) as client:
             r = client.get('https://www.bing.com/search', params={'q': query, 'setlang': 'ar'})
             if r.status_code == 200:
                 soup = BeautifulSoup(r.text, 'html.parser')
@@ -159,7 +168,7 @@ def search_bing(query):
 def search_duckduckgo(query):
     results = []
     try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=False) as client:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=HEADERS, verify=SSL_VERIFY) as client:
             r = client.post('https://html.duckduckgo.com/html/', data={'q': query})
             if r.status_code == 200:
                 soup = BeautifulSoup(r.text, 'html.parser')
@@ -183,7 +192,7 @@ def search_duckduckgo(query):
 def search_yandex(query):
     results = []
     try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, verify=False, headers=HEADERS) as client:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True, verify=SSL_VERIFY, headers=HEADERS) as client:
             r = client.get('https://yandex.com/search/', params={'text': query, 'lr': '118'})
             if r.status_code == 200:
                 soup = BeautifulSoup(r.text, 'html.parser')

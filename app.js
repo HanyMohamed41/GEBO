@@ -103,6 +103,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   var API_BASE = window.location.port === '8000' ? '' : 'http://localhost:8000';
 
+  // Backend fetch helper (no authentication)
+  async function fetchWithAuth(url, options) {
+    options = options || {};
+    return fetch(url, options);
+  }
+
   // Check backend connection on load
   async function checkBackend() {
     try {
@@ -125,10 +131,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     showSpinner('\u062C\u0627\u0631\u064D \u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0627\u0644\u0646\u0635 \u0645\u0646 ' + file.name + '...');
 
     // Try backend upload first
+    var backendError = '';
     try {
       var formData = new FormData();
       formData.append('file', file);
-      var resp = await fetch(API_BASE + '/api/upload', {
+      var resp = await fetchWithAuth(API_BASE + '/api/upload', {
         method: 'POST',
         body: formData
       });
@@ -137,13 +144,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         var data = await resp.json();
         if (data.analysis) {
           currentAnalysis = mapBackendResult(data.analysis);
-    renderResults(currentAnalysis);
+        renderResults(currentAnalysis);
           hideSpinner();
           return;
         }
+      } else {
+        try { backendError = (await resp.json()).detail || ''; } catch (e) {}
+        if (!backendError) backendError = 'HTTP ' + resp.status;
       }
     } catch (e) {
-      // Fall through to client-side parsing
+      backendError = '';
+    }
+
+    if (backendError) {
+      hideSpinner();
+      alert('تعذر تحليل الملف على الخادم:\n' + backendError + '\n\nسيتم الآن محاولة التحليل المحلي.');
     }
 
     // Fallback to client-side parsing
@@ -304,18 +319,6 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
       }
     }
 
-    // Fallback: client-side detection
-    if (!usedBackend) {
-      try {
-        currentAnalysis = await window.integrityDetector.analyzeText(text);
-      } catch (e) {
-        console.error('Client-side detection error:', e);
-        alert("\u062E\u0637\u0623 \u0641\u064A \u0627\u0643\u062A\u0634\u0627\u0641 \u0627\u0644\u0627\u0646\u062A\u062D\u0627\u0644");
-        hideSpinner();
-        return;
-      }
-    }
-
     renderResults(currentAnalysis);
     hideSpinner();
   }
@@ -335,7 +338,8 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
         authors: m.authors || '',
         year: m.year || '',
         journal: m.journal || '',
-        url: m.url || '#',
+        url: m.url || '',
+        sourceType: m.source_type || '',
         similarityPercent: m.similarity_percent || 0,
         matchedSnippets: (m.snippet_matches || []).map(function(s) {
           return { snippetText: s.text || '' };
@@ -469,7 +473,7 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
     if (verdict.recommendations && verdict.recommendations.length > 0) {
       html += '<div class="verdict-detail-row" style="flex-direction:column;align-items:flex-start;"><span class="verdict-detail-label">\u062A\u0648\u0635\u064A\u0627\u062A</span><ul style="margin:4px 0 0 0;padding:0;list-style:none;">';
       verdict.recommendations.forEach(function(r) {
-        html += '<li style="font-size:12px;color:var(--text-secondary);padding:2px 0;">\u2022 ' + r + '</li>';
+        html += '<li style="font-size:12px;color:var(--text-secondary);padding:2px 0;">\u2022 ' + escapeHtml(r) + '</li>';
       });
       html += '</ul></div>';
     }
@@ -515,10 +519,10 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
       var color = severityColors[ev.severity] || '#6b7280';
       html += '<div class="evidence-item" style="border-' + (document.dir === 'rtl' ? 'right' : 'left') + ': 3px solid ' + color + ';">' +
         '<div class="evidence-header">' +
-        '<span class="evidence-label" style="color:' + color + ';">' + (ev.label || ev.indicator) + '</span>' +
-        '<span class="evidence-severity" style="background:' + color + '22;color:' + color + ';border:1px solid ' + color + '44;">' + ev.severity + '</span>' +
+        '<span class="evidence-label" style="color:' + color + ';">' + escapeHtml(ev.label || ev.indicator || '') + '</span>' +
+        '<span class="evidence-severity" style="background:' + color + '22;color:' + color + ';border:1px solid ' + color + '44;">' + escapeHtml(ev.severity || '') + '</span>' +
         '</div>' +
-        '<div class="evidence-detail">' + ev.detail + '</div>';
+        '<div class="evidence-detail">' + escapeHtml(ev.detail || '') + '</div>';
       if (ev.examples && ev.examples.length > 0) {
         html += '<div class="evidence-examples"><span style="font-size:11px;color:var(--text-muted);">' + '\u0623\u0645\u062B\u0644\u0629' + ':</span> ';
         ev.examples.forEach(function(ex) {
@@ -550,28 +554,38 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
         var snippetList = '';
         if (src.matchedSnippets) {
           src.matchedSnippets.forEach(function(s) {
-            snippetList += '<div class="snippet-box">\u00AB' + s.snippetText + '\u00BB</div>';
+            snippetList += '<div class="snippet-box">\u00AB' + escapeHtml(s.snippetText) + '\u00BB</div>';
           });
         }
 
         var mainSnippet = (src.matchedSnippets && src.matchedSnippets.length > 0) ? src.matchedSnippets[0].snippetText : '';
         var sbsId = 'sideBySide_' + idx;
         var sbsKey = 'sbsOpen_' + idx;
+        var safeSourceUrl = safeUrl(src.url);
+        var isDemo = src.sourceType === 'demo' || !src.url;
+        var titleEl = (!isDemo && safeSourceUrl && safeSourceUrl !== '#')
+          ? '<a href="' + safeSourceUrl + '" target="_blank" rel="noopener noreferrer" class="source-title">\u0645\u0635\u062F\u0631 #' + (idx + 1) + ': ' + escapeHtml(src.title) + '</a>'
+          : '<div class="source-title">\u0645\u0635\u062F\u0631 #' + (idx + 1) + ': ' + escapeHtml(src.title) + '</div>';
+        var demoBadge = isDemo
+          ? '<span class="demo-badge" title="\u0628\u064A\u0627\u0646\u0627\u062A \u062A\u062C\u0631\u064A\u0628\u064A\u0629 \u0644\u0644\u0639\u0631\u0636 \u0641\u0642\u0637 \u2014 \u0623\u0636\u0641 \u0645\u0635\u0627\u062F\u0631 \u062D\u0642\u064A\u0642\u064A\u0629 \u0644\u0644\u0643\u0634\u0641 \u0639\u0646 \u0627\u0644\u0627\u0646\u062A\u062D\u0627\u0644 \u0627\u0644\u062D\u0642\u064A\u0642\u064A">\u0628\u064A\u0627\u0646\u0627\u062A \u062A\u062C\u0631\u064A\u0628\u064A\u0629</span>'
+          : '';
         html +=
           '<div class="source-card">' +
           '<div class="source-card-header"><div>' +
-          '<a href="' + (src.url || '#') + '" target="_blank" class="source-title">\u0645\u0635\u062F\u0631 #' + (idx + 1) + ': ' + src.title + '</a>' +
-          '<div class="source-meta">\u0627\u0644\u0645\u0624\u0644\u0641\u0648\u0646: ' + src.authors + ' (' + src.year + ') &bull; ' + (src.journal || '') + '</div>' +
-          '</div><span class="source-percent">' + src.similarityPercent + '% \u0645\u0637\u0627\u0628\u0642\u0629</span></div>' +
+          titleEl +
+          '<div class="source-meta">\u0627\u0644\u0645\u0624\u0644\u0641\u0648\u0646: ' + escapeHtml(src.authors) + ' (' + escapeHtml(src.year) + ') &bull; ' + escapeHtml(src.journal || '') + '</div>' +
+          '</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
+          (isDemo ? demoBadge : '') +
+          '<span class="source-percent">' + escapeHtml(src.similarityPercent) + '% \u0645\u0637\u0627\u0628\u0642\u0629</span></div></div>' +
           snippetList +
           '<div class="citation-actions">' +
-          '<button class="btn-copy-cite" onclick="copyCitation(\'' + escapeHtml(src.apaCitation) + '\')\">\u0646\u0633\u062E\u0629 APA</button>' +
-          '<button class="btn-copy-cite" onclick="copyCitation(\'' + escapeHtml(src.mlaCitation) + '\')\">\u0646\u0633\u062E\u0629 MLA</button>' +
-          (mainSnippet ? '<button class="btn-copy-cite btn-side-by-side" onclick="toggleSideBySide(' + idx + ',\'' + escapeHtml(mainSnippet) + '\')">\u2194 \u0645\u0642\u0627\u0631\u0646\u0629</button>' : '') +
+          '<button class="btn-copy-cite" onclick="copyCitation(' + eventArg(src.apaCitation) + ')">\u0646\u0633\u062E\u0629 APA</button>' +
+          '<button class="btn-copy-cite" onclick="copyCitation(' + eventArg(src.mlaCitation) + ')">\u0646\u0633\u062E\u0629 MLA</button>' +
+          (mainSnippet ? '<button class="btn-copy-cite btn-side-by-side" onclick="toggleSideBySide(' + idx + ',' + eventArg(mainSnippet) + ')">\u2194 \u0645\u0642\u0627\u0631\u0646\u0629</button>' : '') +
           '</div>' +
           '<div id="' + sbsId + '" class="side-by-side-panel" style="display:none;">' +
           '<div class="side-by-side-col"><div class="side-by-side-label">\u0646\u0635\u0643</div><div class="side-by-side-text" id="sbsOriginal_' + idx + '">\u062C\u0627\u0631\u064D \u0627\u0644\u0628\u062D\u062B \u0639\u0646 \u0627\u0644\u0646\u0635 \u0627\u0644\u0645\u0637\u0627\u0628\u0642...</div></div>' +
-          '<div class="side-by-side-col"><div class="side-by-side-label">\u0627\u0644\u0645\u0635\u062F\u0631</div><div class="side-by-side-text source-highlight">' + escapeHtml(highlightOverlap(mainSnippet, mainSnippet)) + '</div></div>' +
+          '<div class="side-by-side-col"><div class="side-by-side-label">\u0627\u0644\u0645\u0635\u062F\u0631</div><div class="side-by-side-text source-highlight">' + highlightOverlap(mainSnippet, mainSnippet) + '</div></div>' +
           '</div>' +
           '</div>';
       });
@@ -601,17 +615,19 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
         var typeColor = matchTypeColors[match.match_type] || '#6b7280';
         var engineBadge = match.source_engine || 'Web';
         var simScore = match.similarity ? match.similarity + '%' : '';
+        var matchUrl = safeUrl(match.url);
+        var matchTitle = escapeHtml(match.page_title || match.url || '');
 
         webHtml += '<div class="source-card" style="border-right: 3px solid ' + typeColor + ';">' +
           '<div class="source-card-header"><div>' +
-          '<div class="source-title">' + (match.page_title || match.url) + '</div>' +
+          '<a href="' + matchUrl + '" target="_blank" rel="noopener noreferrer" class="source-title">' + matchTitle + '</a>' +
           '<div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;">' +
-          '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:' + typeColor + '22;color:' + typeColor + ';border:1px solid ' + typeColor + '44;">' + typeLabel + (simScore ? ' ' + simScore : '') + '</span>' +
-          '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:#10b98122;color:#10b981;border:1px solid #10b98144;">' + engineBadge + '</span>' +
+          '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:' + typeColor + '22;color:' + typeColor + ';border:1px solid ' + typeColor + '44;">' + escapeHtml(typeLabel) + (simScore ? ' ' + simScore : '') + '</span>' +
+          '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:#10b98122;color:#10b981;border:1px solid #10b98144;">' + escapeHtml(engineBadge) + '</span>' +
           '</div></div></div>' +
-          '<div class="snippet-box">\u00AB' + match.matched_text + '\u00BB</div>' +
-          (match.source_snippet ? '<div class="snippet-box" style="background:#1e293b;border-left:3px solid ' + typeColor + ';margin-top:4px;font-style:italic;">\u2190 ' + match.source_snippet + '</div>' : '') +
-          '<div style="font-size:11px;color:var(--text-secondary);margin-top:4px;word-break:break-all;">' + match.url + '</div>' +
+          '<div class="snippet-box">\u00AB' + escapeHtml(match.matched_text) + '\u00BB</div>' +
+          (match.source_snippet ? '<div class="snippet-box" style="background:#1e293b;border-left:3px solid ' + typeColor + ';margin-top:4px;font-style:italic;">\u2190 ' + escapeHtml(match.source_snippet) + '</div>' : '') +
+          '<div style="font-size:11px;color:var(--text-secondary);margin-top:4px;word-break:break-all;">' + escapeHtml(match.url) + '</div>' +
           '</div>';
       });
 
@@ -774,7 +790,7 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
     showSpinner('\u062C\u0627\u0631\u064D \u062C\u0644\u0628 \u0645\u062D\u062A\u0648\u0649 \u0627\u0644\u0635\u0641\u062D\u0629...');
 
     try {
-      var resp = await fetch(API_BASE + '/api/compare-url', {
+      var resp = await fetchWithAuth(API_BASE + '/api/compare-url', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json; charset=utf-8' },
         body: JSON.stringify({
@@ -852,15 +868,29 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
       }
       try { localStorage.setItem('gebo_compact_view', enable ? '1' : '0'); } catch(e) {}
     }
+    function shouldForceCompact() {
+      return window.innerHeight <= 800 || window.innerWidth <= 1100;
+    }
+    function shouldAutoCompact() {
+      return window.innerWidth <= 1280 || window.innerHeight <= 800;
+    }
     // Restore saved preference
     try {
       var saved = localStorage.getItem('gebo_compact_view');
-      if (saved === '1') applyCompactView(true);
-    } catch(e) {}
-    // Auto-enable compact view on screens <= 1200px if no preference saved
-    try {
-      if (localStorage.getItem('gebo_compact_view') === null && window.innerWidth <= 1200) {
+      if (saved === '1') {
         applyCompactView(true);
+      } else if (saved === '0') {
+        applyCompactView(shouldForceCompact());
+      } else if (shouldAutoCompact()) {
+        applyCompactView(true);
+      }
+    } catch(e) {}
+    // Re-fit to screen on resize when no explicit preference is saved
+    try {
+      if (localStorage.getItem('gebo_compact_view') === null) {
+        window.addEventListener('resize', function() {
+          applyCompactView(shouldAutoCompact());
+        });
       }
     } catch(e) {}
     btnViewMode.addEventListener('click', function() {
@@ -1379,7 +1409,29 @@ var resp2 = await fetch(API_BASE + '/api/analyze', {
   };
 
   function escapeHtml(str) {
-    return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  }
+
+  function safeUrl(url) {
+    if (!url) return '#';
+    try {
+      var parsed = new URL(url, window.location.href);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return escapeHtml(parsed.href);
+      }
+    } catch (e) {}
+    return '#';
+  }
+
+  function eventArg(value) {
+    // Produce a JS single-quoted string literal safe to inline in an HTML
+    // attribute. Quote chars are JS-escaped (\x27/\x22) so the HTML parser's
+    // entity decoding can never break out of the attribute or the JS string.
+    var s = String(value == null ? '' : value);
+    s = s.replace(/\\/g, '\\\\').replace(/'/g, '\\x27').replace(/"/g, '\\x22');
+    s = s.replace(/\r/g, '\\r').replace(/\n/g, '\\n');
+    s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return "'" + s + "'";
   }
 
   window.copyCitation = function(citationText) {

@@ -12,9 +12,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ backend/
 COPY app.js detector.js fileParser.js index.html styles.css ./
 COPY modules/ modules/
-COPY data/ data/
+# Real corpus lives in backend/data (784MB). The root data/ dir is a tiny test DB.
+COPY backend/data/ data/
 
 ENV PYTHONPATH=/app/backend
 EXPOSE 8000
 
-CMD ["uvicorn", "backend.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# server.py lives at /app/backend/server.py and config resolves the DB from
+# backend/data/gebo_arabic.db, so uvicorn must import "server", not "backend.server".
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

@@ -766,21 +766,30 @@ class IntegrityDetector {
 
     if (plagiarismMatches && plagiarismMatches.length > 0) {
       plagiarismMatches.forEach(function(match, idx) {
-        var spanTag = '<mark class="highlight-plagiarism" data-source-id="' + match.sourceId + '" title="المصدر المطابق: ' + match.sourceTitle + '">' + match.matchedText + '<span class="source-badge">مصدر #' + (idx + 1) + '</span></mark>';
+        var escapedText = this._escapeHtml(match.matchedText);
+        var escapedTitle = this._escapeHtml(match.sourceTitle || '');
+        var escapedId = this._escapeHtml(match.sourceId);
+        var spanTag = '<mark class="highlight-plagiarism" data-source-id="' + escapedId + '" title="المصدر المطابق: ' + escapedTitle + '">' + escapedText + '<span class="source-badge">مصدر #' + (idx + 1) + '</span></mark>';
         html = html.replace(match.matchedText, spanTag);
-      });
+      }.bind(this));
     }
 
     if (sentenceScores && sentenceScores.length > 0) {
       sentenceScores.forEach(function(sScore) {
         if (sScore.aiProbability > 40 && html.indexOf('data-source-id') === -1) {
-          var aiTag = '<mark class="highlight-ai" title="احتمالية الذكاء الاصطناعي: ' + sScore.aiProbability + '%">' + sScore.text + '</mark>';
+          var escapedText = this._escapeHtml(sScore.text || '');
+          var escapedProb = this._escapeHtml(String(sScore.aiProbability));
+          var aiTag = '<mark class="highlight-ai" title="احتمالية الذكاء الاصطناعي: ' + escapedProb + '%">' + escapedText + '</mark>';
           html = html.replace(sScore.text, aiTag);
         }
-      });
+      }.bind(this));
     }
 
     return html.replace(/\n\s*\n/g, '<br><br>');
+  }
+
+  _escapeHtml(str) {
+    return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, "\\'").replace(/"/g, '&quot;');
   }
 
   getEmptyResult() {
